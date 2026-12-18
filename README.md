@@ -11,6 +11,4 @@ What I've been messing with lately:
 - **Websites**, still, always. Check out [craftyplayz.com](https://craftyplayz.com)
 - Random mods and tools for whatever game I'm into that week
 
-Most of my repos are private because they're half finished or just for me, but the public ones are free to poke around.
-
 ![GitHub stats](/stats.svg)
