@@ -34,7 +34,7 @@ async function fetchData() {
     langs: Object.entries(sizes).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, s]) => [k, colors[k], Math.round(s / total * 1000) / 10]),
     days: c.contributionCalendar.weeks.flatMap(w => w.contributionDays.map(d => [d.date, d.contributionCount])),
     // only public repos are named: the image is public
-    featured: repos.filter(r => !r.isPrivate && !r.isFork && r.description && r.primaryLanguage).map(r => [r.name, r.primaryLanguage.name, r.description]),
+    featured: repos.filter(r => r.name !== v.login && !r.isPrivate && !r.isFork && r.description && r.primaryLanguage).map(r => [r.name, r.primaryLanguage.name, r.description]),
   };
 }
 
@@ -71,10 +71,18 @@ export function render(D) {
   b += T(20, 184, 'Contribution skyline', `fill="#e6edf3" font-size="13" font-weight="600"`) + T(20, 202, `${active} active days · best day ${busiest[1]} on ${fmtDate(busiest[0])}`, `fill="#8b949e" font-size="11"`);
   const cells = []; weeks.forEach((w, i) => w.forEach((d, j) => cells.push([i, j, d])));
   cells.sort((p, q) => (p[0] + p[1]) - (q[0] + q[1]) || p[0] - q[0]);
+  // floor: a raised slab with grid lines, drawn before the bars so they stand on it
+  const n = weeks.length, P = (i, j) => [ox + (i - j) * a, oy + (i + j) * bb], dz = 6;
+  const [tp, rt, bt, lf] = [P(0, 0), P(n, 0), P(n, 7), P(0, 7)];
+  b += `<polygon points="${lf} ${bt} ${bt[0]},${bt[1] + dz} ${lf[0]},${lf[1] + dz}" fill="#161b22"/><polygon points="${bt} ${rt} ${rt[0]},${rt[1] + dz} ${bt[0]},${bt[1] + dz}" fill="#10151c"/>`;
+  b += `<polygon points="${tp} ${rt} ${bt} ${lf}" fill="#141a22" stroke="#30363d"/><g stroke="#283039" stroke-width=".8">`;
+  for (let i = 1; i < n; i++) b += `<line x1="${P(i, 0)[0]}" y1="${P(i, 0)[1]}" x2="${P(i, 7)[0]}" y2="${P(i, 7)[1]}"/>`;
+  for (let j = 1; j < 7; j++) b += `<line x1="${P(0, j)[0]}" y1="${P(0, j)[1]}" x2="${P(n, j)[0]}" y2="${P(n, j)[1]}"/>`;
+  b += '</g>';
   for (const [i, j, d] of cells) {
     const x = ox + (i - j) * a, y = oy + (i + j) * bb, h = d[1] ? 3 + Math.sqrt(d[1]) * 7 : 0, c = pal[lvl(d[1])];
     if (h) b += `<polygon points="${x - a},${y + bb - h} ${x},${y + 2 * bb - h} ${x},${y + 2 * bb} ${x - a},${y + bb}" fill="${shade(c, .75)}"/><polygon points="${x},${y + 2 * bb - h} ${x + a},${y + bb - h} ${x + a},${y + bb} ${x},${y + 2 * bb}" fill="${shade(c, .55)}"/>`;
-    b += `<polygon points="${x},${y - h} ${x + a},${y + bb - h} ${x},${y + 2 * bb - h} ${x - a},${y + bb - h}" fill="${c}"><title>${d[0]}: ${d[1]}</title></polygon>`;
+    if (h) b += `<polygon points="${x},${y - h} ${x + a},${y + bb - h} ${x},${y + 2 * bb - h} ${x - a},${y + bb - h}" fill="${c}"><title>${d[0]}: ${d[1]}</title></polygon>`;
   }
   // month labels along the front edge (Saturday row)
   let pm = '';
