@@ -2,7 +2,7 @@
 // Usage: GH_TOKEN=... node generate.mjs   |   node generate.mjs --sample data.json (offline render)
 import { readFileSync, writeFileSync } from 'node:fs';
 
-const QUERY = `{viewer{login name createdAt pullRequests{totalCount} issues{totalCount}
+const QUERY = `{viewer{login name createdAt avatarUrl(size:96) pullRequests{totalCount} issues{totalCount}
   repositories(first:100,ownerAffiliations:OWNER,orderBy:{field:PUSHED_AT,direction:DESC}){totalCount
     nodes{name isPrivate isFork description primaryLanguage{name} languages(first:10){edges{size node{name color}}}}}
   contributionsCollection{totalCommitContributions contributionCalendar{totalContributions weeks{contributionDays{date contributionCount}}}}}}`;
@@ -22,9 +22,13 @@ async function fetchData() {
   for (const r of repos) for (const e of r.languages.edges) {
     sizes[e.node.name] = (sizes[e.node.name] ?? 0) + e.size; colors[e.node.name] = e.node.color ?? '#8b949e';
   }
+  // GitHub strips external images from README SVGs, so the avatar is embedded as a data URI
+  const img = await fetch(v.avatarUrl);
+  if (!img.ok) throw new Error(`avatar fetch failed: ${img.status}`);
+  const avatar = `data:${img.headers.get('content-type') ?? 'image/png'};base64,${Buffer.from(await img.arrayBuffer()).toString('base64')}`;
   const total = Object.values(sizes).reduce((a, b) => a + b, 0);
   return {
-    login: v.login, name: v.name ?? v.login, since: v.createdAt.slice(0, 10),
+    login: v.login, avatar, name: v.name ?? v.login, since: v.createdAt.slice(0, 10),
     prs: v.pullRequests.totalCount, issues: v.issues.totalCount, repos: v.repositories.totalCount,
     commits: c.totalCommitContributions, contribs: c.contributionCalendar.totalContributions,
     langs: Object.entries(sizes).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, s]) => [k, colors[k], Math.round(s / total * 1000) / 10]),
@@ -52,7 +56,9 @@ export function render(D) {
 
   let b = `<rect x=".5" y=".5" width="${W - 1}" height="${H - 1}" rx="10" fill="#0d1117" stroke="#30363d"/>`;
   // header
-  b += `<circle cx="46" cy="44" r="24" fill="url(#av)"/>` + T(46, 52, D.name[0].toUpperCase(), `fill="#fff" font-size="22" font-weight="800" text-anchor="middle"`);
+  b += D.avatar
+    ? `<clipPath id="avc"><circle cx="46" cy="44" r="24"/></clipPath><image href="${D.avatar}" x="22" y="20" width="48" height="48" clip-path="url(#avc)"/><circle cx="46" cy="44" r="24" fill="none" stroke="#30363d"/>`
+    : `<circle cx="46" cy="44" r="24" fill="url(#av)"/>` + T(46, 52, D.name[0].toUpperCase(), `fill="#fff" font-size="22" font-weight="800" text-anchor="middle"`);
   b += T(82, 40, D.name, `fill="#e6edf3" font-size="20" font-weight="700"`) + T(82, 60, `@${D.login} · craftyplayz.com · on GitHub since ${sinceLabel}`, `fill="#8b949e" font-size="12"`);
   // KPI tiles
   const tw = (W - 40 - 4 * 12) / 5;
