@@ -62,7 +62,7 @@ export function render(D) {
   b += T(82, 40, D.name, `fill="#e6edf3" font-size="20" font-weight="700"`) + T(82, 60, `@${D.login} · craftyplayz.com · on GitHub since ${sinceLabel}`, `fill="#8b949e" font-size="12"`);
   // KPI tiles
   const tw = (W - 40 - 4 * 12) / 5;
-  [[D.contribs, 'contributions'], [D.commits, 'commits'], [D.repos, 'repositories'], [D.prs, 'pull requests'], [`${streak} days`, 'best streak']].forEach((s, i) => {
+  [[D.contribs, 'contributions'], [D.commits, 'public commits'], [D.repos, 'repositories'], [D.prs, 'pull requests'], [`${streak} days`, 'best streak']].forEach((s, i) => {
     const x = 20 + i * (tw + 12);
     b += `<rect x="${x}" y="84" width="${tw}" height="66" rx="8" fill="#161b22" stroke="#30363d"/>` + T(x + 14, 116, s[0], `fill="#e6edf3" font-size="24" font-weight="700"`) + T(x + 14, 136, s[1], `fill="#8b949e" font-size="11"`);
   });
