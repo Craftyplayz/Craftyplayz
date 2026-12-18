@@ -5,4 +5,4 @@ Im Crafty!
 
 I like to make websites in my free time for personal use or for friends.
 
-![Metrics](/github-metrics.svg)
+![GitHub stats](/stats.svg)
